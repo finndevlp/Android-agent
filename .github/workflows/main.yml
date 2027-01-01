@@ -1,4 +1,4 @@
-name: Build APK
+name: create app
 on: [push, workflow_dispatch]
 permissions:
   contents: write
@@ -11,13 +11,24 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: |
-          unzip -q AndroidAgent-island.zip
-          cd androidcode-1.0.2
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROIDCODE_KEYSTORE_BASE64 }}
+          ANDROIDCODE_KEY_PASSWORD: ${{ secrets.ANDROIDCODE_KEY_PASSWORD }}
+          ANDROIDCODE_KEY_ALIAS: ${{ secrets.ANDROIDCODE_KEY_ALIAS }}
+        run: |
+          set -e
+          unzip -q AndroidAgent*.zip -d src
+          cd src/androidcode*/
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            mkdir -p keys
+            echo "$KEYSTORE_BASE64" | base64 -d > keys/androidcode.jks
+          fi
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
-          chmod +x gradlew build.sh engine/fetch-runtime.sh
+          chmod +x gradlew build.sh
           ./build.sh
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          files: androidcode-1.0.2/out/*.apk
+          files: src/androidcode*/out/*.apk
+          fail_on_unmatched_files: true
