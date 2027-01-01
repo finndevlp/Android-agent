@@ -18,7 +18,9 @@ jobs:
           ANDROIDCODE_KEY_ALIAS: ${{ secrets.ANDROIDCODE_KEY_ALIAS }}
         run: |
           set -e
-          unzip -q AndroidAgent*.zip -d src
+          zip=$(ls AndroidAgent*.zip | sort -V | tail -n1)
+          echo "Pakai $zip"
+          unzip -q "$zip" -d src
           cd src/androidcode*/
           if [ -n "$KEYSTORE_BASE64" ]; then
             mkdir -p keys
